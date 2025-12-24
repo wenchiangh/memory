@@ -249,10 +249,10 @@
 
       // Tree top is at the center: x=0, z=0, y=0.5
       // Calculate the depth of the tree top (consistent with the point cloud depth)
-      const starRadius = 0.02; // Star size is about 1/3 of original, maintaining visual harmony
+      const starRadius = 0.04; // Star size doubled (from 0.02 to 0.04)
       const centerX = 0;
-      // Star is slightly moved down, closer to the tree top but not connected (tree top y=0.5, star y=0.48)
-      const centerY = treeTopY - 0.02; // Slightly down, closer to tree top
+      // Star is slightly moved down, closer to the tree top but not connected (tree top y=0.5, star y=0.485)
+      const centerY = treeTopY - 0.015; // Slightly down, very close to tree top but with small gap
       const centerZ = 0; // Tree top is at center
 
       // Calculate tree top depth (consistent with point cloud depth calculation)
