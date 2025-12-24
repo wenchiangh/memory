@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>❤️ Merry Christmas</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #0f0505;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      color: white;
+      position: relative;
+    }
+
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+      pointer-events: auto;
+      /* Enable click events for easter egg */
+      z-index: 0;
+      /* Overlay behind WebGL canvas so text appears behind snowflakes */
+    }
+
+    #canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+      background: transparent;
+      /* Make WebGL canvas transparent so overlay shows through */
+      z-index: 1;
+      /* WebGL canvas on top so snowflakes appear in front of text */
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0.3;
+      transition: opacity 0.3s;
+    }
+
+    .controls:hover {
+      opacity: 0.8;
+    }
+
+    button {
+      padding: 6px 12px;
+      background: rgba(255, 215, 0, 0.2);
+      color: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: normal;
+      transition: all 0.3s;
+      backdrop-filter: blur(5px);
+    }
+
+    button:hover {
+      background: rgba(255, 215, 0, 0.3);
+      color: rgba(255, 255, 255, 0.9);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    select {
+      padding: 6px 10px;
+      background: rgba(0, 0, 0, 0.3);
+      color: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      backdrop-filter: blur(5px);
+      transition: all 0.3s;
+    }
+
+    select:hover {
+      background: rgba(0, 0, 0, 0.5);
+      color: rgba(255, 255, 255, 0.9);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .info {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="canvas"></canvas>
+  <canvas id="overlay"></canvas>
+  <div class="controls">
+    <select id="styleSelect">
+      <option value="1">Classic Gold</option>
+      <option value="2">Elegant Gray-Blue</option>
+      <option value="3">Natural Brown-Green</option>
+      <option value="4">Colorful Rainbow</option>
+      <option value="5">Black & White Minimalist</option>
+      <option value="6">Pink Romance</option>
+    </select>
+    <button id="pauseBtn">⏸</button>
+  </div>
+
+  <script>
+    // ==================== Configuration and Styles ====================
+    const styles = {
+      "1": {
+        bg_col: "#0f0505",
+        tree_cols: ["#0B3D0B", "#144514", "#006400"],
+        trunk_col: "#3e2723",
+        decor_cols: ["#FFD700", "#CCA43B", "#8B0000"],
+        star_col: "#FFD700",
+        text_col: "#D4AF37", // Softer gold color, less prominent than bright gold
+        snow_col: "white",
+        ribbon: true,
+        ribbon_col: "#D4AF37",
+        ribbon_width: 1.5
+      },
+      "2": {
+        bg_col: "#F0F2F5",
+        tree_cols: ["#2F4F4F", "#5F9EA0", "#708090"],
+        trunk_col: "#696969",
+        decor_cols: ["#B0C4DE", "#FFFAF0", "#E0FFFF"],
+        star_col: "#B0C4DE",
+        text_col: "#708090",
+        snow_col: "#87CEFA",
+        ribbon: true,
+        ribbon_col: "#B0C4DE",
+        ribbon_width: 1.5
+      },
+      "3": {
+        bg_col: "#1a1a1a",
+        tree_cols: ["#556B2F", "#6B8E23", "#808000"],
+        trunk_col: "#5D4037",
+        decor_cols: ["#CD853F", "#FFCC00"],
+        star_col: "#FFCC00",
+        text_col: "#DEB887",
+        snow_col: "white",
+        ribbon: false,
+        ribbon_col: null,
+        ribbon_width: 0
+      },
+      "4": {
+        bg_col: "#101010",
+        tree_cols: ["#006400", "#228B22"],
+        trunk_col: "#4E342E",
+        decor_cols: ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"],
+        star_col: "#FFD700",
+        text_col: "#FF6347",
+        snow_col: "white",
+        ribbon: true,
+        ribbon_col: "#C0C0C0",
+        ribbon_width: 1.0
+      },
+      "5": {
+        bg_col: "#000000",
+        tree_cols: ["#111111", "#050505"],
+        trunk_col: "#222222",
+        decor_cols: ["#FFFFFF", "#FFFFE0"],
+        star_col: "#FFFFFF",
+        text_col: "#FFFFFF",
+        snow_col: "gray30",
+        ribbon: true,
+        ribbon_col: "#FFFFFF",
+        ribbon_width: 0.8
+      },
+      "6": {
+        bg_col: "#1F0F12",
+        tree_cols: ["#D87093", "#FF69B4", "#FFB6C1"],
+        trunk_col: "#4A3728",
+        decor_cols: ["#FFFFFF", "#FFD700", "#FF1493"],
+        star_col: "#FFD700",
+        text_col: "#FFC0CB",
+        snow_col: "#FFF0F5",
+        ribbon: true,
+        ribbon_col: "#F8F8FF",
+        ribbon_width: 0.8
+      }
+    };
+
+    // ==================== Utility Functions ====================
+    // Seeded random number generator for reproducible results
+    class SeededRandom {
+      constructor(seed = 2025) {
+        this.seed = seed;
+      }
+      random() {
+        this.seed = (this.seed * 9301 + 49297) % 233280;
+        return this.seed / 233280;
+      }
+      uniform(min, max) {
+        return min + this.random() * (max - min);
+      }
+    }
+
+    const rng = new SeededRandom(2025);
+
+    // Color conversion: hex to RGB
+    function hexToRgb(hex) {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? [
+        parseInt(result[1], 16) / 255,
+        parseInt(result[2], 16) / 255,
+        parseInt(result[3], 16) / 255
+      ] : [1, 1, 1];
+    }
+
+    // Randomly select elements from an array
+    function sample(arr, n, rng) {
+      const result = [];
+      for (let i = 0; i < n; i++) {
+        result.push(arr[Math.floor(rng.random() * arr.length)]);
+      }
+      return result;
+    }
+
+    // Generate 3D vertices for the star (as a triangle fan)
+    // Tree top position: y = 0.5 (when h=1, h-0.5=0.5), x=0, z=0
+    // Need to calculate the actual 3D position and depth of the tree top
+    function generateStarData(cfg, treeTopY = 0.5) {
+      const points = [];
+      const colors = [];
+      const indices = [];
+
+      // Tree top is at the center: x=0, z=0, y=0.5
+      // Calculate the depth of the tree top (consistent with the point cloud depth)
+      const starRadius = 0.02; // Star size is about 1/3 of original, maintaining visual harmony
+      const centerX = 0;
+      // Star is slightly moved down, closer to the tree top but not connected (tree top y=0.5, star y=0.48)
+      const centerY = treeTopY - 0.02; // Slightly down, closer to tree top
+      const centerZ = 0; // Tree top is at center
+
+      // Calculate tree top depth (consistent with point cloud depth calculation)
+      // Tree point cloud is near z=0, so depth ≈ 1 / (2.5 - 0) = 0.4
+      // But to ensure the star is visible in front of the tree top, use a slightly closer z value
+      const treeTopZ = 0.2; // Closer to front, ensuring star is visible in front of tree top
+
+      // Star center point
+      const centerIndex = 0;
+      points.push(centerX, centerY, treeTopZ);
+      const starColor = hexToRgb(cfg.star_col);
+      colors.push(...starColor);
+
+      // Generate 10 vertices for the star (5 outer vertices, 5 inner vertices)
+      // Star is placed upright on the xy plane (perpendicular to z-axis, facing the viewer), so we can see the front-facing five-pointed star
+      // Since the viewer looks from the positive z direction, the star should be on the xy plane
+      for (let i = 0; i < 10; i++) {
+        const angle = Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        const r = i % 2 === 0 ? starRadius : starRadius * 0.4;
+        // Generate star on xy plane (upright, facing viewer)
+        const x = centerX + r * Math.cos(angle);
+        const y = centerY + r * Math.sin(angle);
+        points.push(x, y, treeTopZ); // z stays as treeTopZ, x and y form the star shape
+        colors.push(...starColor);
+      }
+
+      // Generate triangle indices (from center to each vertex)
+      for (let i = 1; i <= 10; i++) {
+        const next = (i % 10) + 1;
+        indices.push(centerIndex, i, next);
+      }
+
+      return {
+        points,
+        colors,
+        indices
+      };
+    }
+
+    // ==================== 3D Point Cloud Generation ====================
+    function generateTreeData(cfg, rng) {
+      const points = [];
+      const colors = [];
+      const sizes = [];
+      const types = [];
+      const alphas = [];
+
+      // Generate leaves (8000 points)
+      const nLeaves = 8000;
+      for (let i = 0; i < nLeaves; i++) {
+        const h = rng.random();
+        const baseR = 1 - h;
+        const layerCycle = (h * 7) % 1;
+        // R code: r = base_r * 0.65 * (0.4 + 0.6 * (1 - layer_cycle)^0.7)
+        // Slightly increase radius coefficient (from 0.65 to 0.70) for visual harmony, making the tree fuller but not exaggerated
+        const r = baseR * 0.70 * (0.4 + 0.6 * Math.pow(1 - layerCycle, 0.7));
+        const theta = rng.uniform(0, 2 * Math.PI);
+
+        // R code: y = h - 0.5, keep original Y coordinate, no rough compression
+        points.push(r * Math.cos(theta), h - 0.5, r * Math.sin(theta));
+        colors.push(...hexToRgb(sample(cfg.tree_cols, 1, rng)[0]));
+        // R code: size = runif(n_leaves, 0.6, 1.8), slightly increase base value to make it more visible
+        sizes.push(rng.uniform(0.8, 2.0)); // Increased from 0.6-1.8 to 0.8-2.0
+        types.push(0); // tree
+        alphas.push(0.95);
+      }
+
+      // Generate trunk (further reduce point count, lower density for better visual harmony)
+      const nTrunk = 200; // Further reduced from 400 to 200, about 80% density reduction (compared to original 1000)
+      for (let i = 0; i < nTrunk; i++) {
+        const hTrunk = rng.uniform(-0.7, -0.45);
+        const rTrunk = 0.12;
+        const thetaTrunk = rng.uniform(0, 2 * Math.PI);
+
+        points.push(rTrunk * Math.cos(thetaTrunk), hTrunk, rTrunk * Math.sin(thetaTrunk));
+        colors.push(...hexToRgb(cfg.trunk_col));
+        // R code: size = 1.2, slightly increase to make it more visible
+        sizes.push(1.5); // Increased from 1.2 to 1.5
+        types.push(1); // trunk
+        alphas.push(1.0);
+      }
+
+      // Generate decorations (600 points)
+      const nDecor = 600;
+      for (let i = 0; i < nDecor; i++) {
+        const hDec = rng.uniform(0, 0.95);
+        const baseRDec = 1 - hDec;
+        const layerCycleDec = (hDec * 7) % 1;
+        // R code: r_dec = base_r_dec * 0.68 * (0.4 + 0.6 * (1 - layer_cycle_dec)^0.7)
+        // Slightly increase radius coefficient (from 0.68 to 0.72) for visual harmony
+        const rDec = baseRDec * 0.72 * (0.4 + 0.6 * Math.pow(1 - layerCycleDec, 0.7));
+        const thetaDec = rng.uniform(0, 2 * Math.PI);
+
+        // R code: y = h_dec - 0.5, keep original Y coordinate
+        points.push(rDec * Math.cos(thetaDec), hDec - 0.5, rDec * Math.sin(thetaDec));
+        colors.push(...hexToRgb(sample(cfg.decor_cols, 1, rng)[0]));
+        // R code: size = runif(n_decor, 2, 4), decorations should be larger and more visible
+        sizes.push(rng.uniform(2, 4));
+        types.push(2); // decor
+        alphas.push(1.0);
+      }
+
+      // Generate ribbon (6000 points, if enabled)
+      if (cfg.ribbon) {
+        const nRib = 6000;
+        for (let i = 0; i < nRib; i++) {
+          const hRib = (i / (nRib - 1)) * 0.95;
+          // R code: base_r_rib = (1 - h_rib) * 0.65 * 1.05
+          // Slightly increase radius coefficient (from 0.65 to 0.70) for visual harmony
+          const baseRRib = (1 - hRib) * 0.70 * 1.05;
+          const thetaRib = 10 * Math.PI * hRib;
+
+          // R code: y = h_rib - 0.5, keep original Y coordinate
+          points.push(baseRRib * Math.cos(thetaRib), hRib - 0.5, baseRRib * Math.sin(thetaRib));
+          colors.push(...hexToRgb(cfg.ribbon_col));
+          // R code: size = cfg$ribbon_width, slightly increase to make it more visible
+          sizes.push(cfg.ribbon_width * 1.2); // Increase by 20% to make it more visible
+          types.push(3); // ribbon
+          alphas.push(1.0);
+        }
+      }
+
+      return {
+        points,
+        colors,
+        sizes,
+        types,
+        alphas
+      };
+    }
+
+    function generateSnow(nFlakes, cfg, rng) {
+      const points = [];
+      const colors = [];
+      const sizes = [];
+      const speeds = [];
+      const horizontalSpeeds = []; // Horizontal wind speed for each snowflake
+      const windAmplitudes = []; // Wind amplitude for random swaying
+      const windPhases = []; // Wind phase for each snowflake (for sine wave effect)
+      const alphas = [];
+
+      // Increase snowflake count for higher density
+      const actualFlakes = nFlakes * 3; // Increase to 3x density
+
+      for (let i = 0; i < actualFlakes; i++) {
+        points.push(
+          rng.uniform(-1, 1),
+          rng.uniform(-0.8, 1.2), // Uniformly distributed from top to bottom
+          rng.uniform(-1, 1)
+        );
+        // Use purer white, closer to visual white
+        // Slightly warmer, but maintaining white appearance
+        colors.push(0.98, 0.98, 1.0); // Close to pure white, slightly blue-tinted
+        // Increase snowflake diameter to make them more visible
+        sizes.push(rng.uniform(1.5, 3.5)); // Increased from 0.5-1.8 to 1.5-3.5, larger and more visible
+        speeds.push(rng.uniform(0.015, 0.035));
+        // Horizontal wind speed (random left/right drift)
+        horizontalSpeeds.push(rng.uniform(-0.008, 0.008));
+        // Wind amplitude for random swaying (how much the snowflake sways)
+        windAmplitudes.push(rng.uniform(0.01, 0.03));
+        // Wind phase (random starting point for sine wave)
+        windPhases.push(rng.uniform(0, Math.PI * 2));
+        // Increase alpha to make snowflakes visible but maintain hazy appearance (not fully transparent)
+        alphas.push(rng.uniform(0.5, 0.75)); // Increased from 0.3-0.6 to 0.5-0.75, visible but hazy
+      }
+
+      return {
+        points,
+        colors,
+        sizes,
+        speeds,
+        horizontalSpeeds,
+        windAmplitudes,
+        windPhases,
+        alphas
+      };
+    }
+
+    // ==================== WebGL Initialization ====================
+    const canvas = document.getElementById('canvas');
+    const overlayCanvas = document.getElementById('overlay');
+
+    // Get window dimensions for fullscreen display
+    function updateCanvasSize() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      // Get device pixel ratio for high-DPI screen adaptation
+      const dpr = window.devicePixelRatio || 1;
+      // Limit DPI multiplier to avoid excessive rendering affecting performance
+      const maxDpr = Math.min(dpr, 2);
+
+      // Calculate actual rendering resolution (considering DPI)
+      const renderWidth = Math.floor(width * maxDpr);
+      const renderHeight = Math.floor(height * maxDpr);
+
+      // Set canvas internal resolution (high resolution)
+      canvas.width = renderWidth;
+      canvas.height = renderHeight;
+      overlayCanvas.width = renderWidth;
+      overlayCanvas.height = renderHeight;
+
+      // Set canvas display size (CSS pixels)
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      overlayCanvas.style.width = width + 'px';
+      overlayCanvas.style.height = height + 'px';
+
+      // Update viewport
+      if (gl) {
+        gl.viewport(0, 0, renderWidth, renderHeight);
+      }
+    }
+
+    // Initialize WebGL context first
+    const gl = canvas.getContext('webgl', {
+      antialias: true, // Enable antialiasing
+      alpha: true, // Enable alpha channel so overlay canvas shows through
+      powerPreference: "high-performance"
+    }) || canvas.getContext('experimental-webgl');
+
+    if (!gl) {
+      alert('Your browser does not support WebGL');
+      throw new Error('WebGL not supported');
+    }
+
+    // Initialize size (must be after gl initialization)
+    updateCanvasSize();
+
+    // Listen for window resize events
+    window.addEventListener('resize', updateCanvasSize);
+
+    // Vertex shader
+    const vertexShaderSource = `
+            attribute vec3 a_position;
+            attribute vec3 a_color;
+            attribute float a_size;
+            attribute float a_alpha;
+            attribute float a_type;
+            
+            uniform mat3 u_rotation;
+            uniform float u_time;
+            uniform float u_aspect;
+            uniform float u_pointScale;
+            
+            varying vec3 v_color;
+            varying float v_alpha;
+            varying float v_depth;
+            varying float v_type;
+            
+            void main() {
+                vec3 pos = a_position;
+                
+                // Star doesn't rotate, stays fixed orientation (facing viewer)
+                // Tree, decorations, etc. need rotation
+                if (a_type < 4.0) {
+                    pos = u_rotation * pos;
+                }
+                // Star (a_type >= 5.0) doesn't rotate, stays fixed
+                
+                float depth = 1.0 / (2.5 - pos.z);
+                vec2 proj = pos.xy * depth * 2.0;
+                
+                float aspectRatio = u_aspect;
+                float treeAspect = 1.6 / 1.7;
+                
+                if (aspectRatio > treeAspect) {
+                    proj.x *= treeAspect / aspectRatio;
+                } else {
+                    proj.y *= aspectRatio / treeAspect;
+                }
+                
+                float z_value = -depth * 0.5;
+                
+                gl_Position = vec4(proj, z_value, 1.0);
+                
+                if (a_type >= 5.0) {
+                    gl_PointSize = 0.0;
+                } else {
+                    float baseSize = a_size * depth * 1.5 * u_pointScale;
+                    float typeMultiplier = 1.0;
+                    if (a_type == 2.0) {
+                        typeMultiplier = 1.5;
+                    } else if (a_type == 3.0) {
+                        typeMultiplier = 1.2;
+                    } else if (a_type == 0.0) {
+                        typeMultiplier = 1.3;
+                    }
+                    gl_PointSize = max(baseSize * typeMultiplier, 6.0);
+                }
+                
+                v_color = a_color;
+                if (a_type >= 4.0 && a_type < 5.0) {
+                    float depthFactor = clamp(depth * 0.6, 0.6, 1.0);
+                    v_alpha = a_alpha * depthFactor;
+                } else if (a_type >= 5.0) {
+                    v_alpha = 1.0;
+                } else {
+                    float z_rot = pos.z;
+                    float alpha_factor = clamp((z_rot + 1.2) / 2.2, 0.5, 1.0);
+                    v_alpha = a_alpha * alpha_factor;
+                }
+                v_depth = depth;
+                v_type = a_type;
+            }
+        `;
+
+    // Fragment shader
+    const fragmentShaderSource = `
+            precision mediump float;
+            
+            varying vec3 v_color;
+            varying float v_alpha;
+            varying float v_depth;
+            varying float v_type;
+            
+            void main() {
+                bool isSnow = v_type >= 4.0 && v_type < 5.0;
+                bool isStar = v_type >= 5.0;
+                
+                if (isStar) {
+                    gl_FragColor = vec4(v_color, v_alpha);
+                } else {
+                    float dist = distance(gl_PointCoord, vec2(0.5));
+                    if (dist > 0.5) {
+                        discard;
+                    }
+                    
+                    if (isSnow) {
+                        float alpha = v_alpha * (1.0 - smoothstep(0.0, 0.7, dist));
+                        float softEdge = smoothstep(0.3, 0.7, dist);
+                        alpha *= (1.0 - softEdge * 0.5);
+                        alpha *= 0.9;
+                        alpha = max(alpha, 0.4);
+                        vec3 snowColor = v_color * 1.1;
+                        snowColor = clamp(snowColor, 0.0, 1.0);
+                        gl_FragColor = vec4(snowColor, alpha);
+                    } else {
+                        float alpha = v_alpha * (1.0 - smoothstep(0.2, 0.5, dist));
+                        if (dist < 0.3) {
+                            alpha = v_alpha;
+                        }
+                        alpha = max(alpha, 0.6);
+                        gl_FragColor = vec4(v_color, alpha);
+                    }
+                }
+            }
+        `;
+
+    function createShader(gl, type, source) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        console.error('Shader compilation error:', gl.getShaderInfoLog(shader));
+        gl.deleteShader(shader);
+        return null;
+      }
+      return shader;
+    }
+
+    function createProgram(gl, vertexShader, fragmentShader) {
+      if (!vertexShader || !fragmentShader) {
+        console.error('Shader creation failed, cannot create program');
+        return null;
+      }
+      const program = gl.createProgram();
+      gl.attachShader(program, vertexShader);
+      gl.attachShader(program, fragmentShader);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error('Program linking error:', gl.getProgramInfoLog(program));
+        gl.deleteProgram(program);
+        return null;
+      }
+      return program;
+    }
+
+    const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+    const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+    const program = createProgram(gl, vertexShader, fragmentShader);
+
+    if (!program) {
+      alert('Failed to create WebGL program');
+      throw new Error('WebGL program creation failed');
+    }
+
+    // Get attribute locations
+    const positionLocation = gl.getAttribLocation(program, 'a_position');
+    const colorLocation = gl.getAttribLocation(program, 'a_color');
+    const sizeLocation = gl.getAttribLocation(program, 'a_size');
+    const alphaLocation = gl.getAttribLocation(program, 'a_alpha');
+    const typeLocation = gl.getAttribLocation(program, 'a_type');
+
+    // Get uniform locations
+    const rotationLocation = gl.getUniformLocation(program, 'u_rotation');
+    const timeLocation = gl.getUniformLocation(program, 'u_time');
+    const aspectLocation = gl.getUniformLocation(program, 'u_aspect');
+    const pointScaleLocation = gl.getUniformLocation(program, 'u_pointScale');
+
+    // Function to calculate point size scale (relative to original 600px width)
+    // Increase scale to make points more visible, creating a spot effect
+    function calculatePointScale() {
+      // Use canvas actual width, relative to original 600px
+      return (canvas.width / 600) * 0.8; // Increase scale to make points larger and more visible
+    }
+
+    // ==================== Buffer Management ====================
+    let treeBuffers = null;
+    let snowBuffers = null;
+    let starPoints = null;
+
+    function createBuffers(data) {
+      const positionBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.points), gl.STATIC_DRAW);
+
+      const colorBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.colors), gl.STATIC_DRAW);
+
+      const sizeBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.sizes), gl.STATIC_DRAW);
+
+      const alphaBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, alphaBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.alphas), gl.STATIC_DRAW);
+
+      // Create type array
+      const types = new Float32Array(data.points.length / 3);
+      let idx = 0;
+      for (let i = 0; i < data.types.length; i++) {
+        types[idx++] = data.types[i];
+      }
+      const typeBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, typeBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, types, gl.STATIC_DRAW);
+
+      return {
+        position: positionBuffer,
+        color: colorBuffer,
+        size: sizeBuffer,
+        alpha: alphaBuffer,
+        type: typeBuffer,
+        count: data.points.length / 3
+      };
+    }
+
+    function createStarBuffers(data) {
+      const positionBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.points), gl.STATIC_DRAW);
+
+      const colorBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.colors), gl.STATIC_DRAW);
+
+      const indexBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(data.indices), gl.STATIC_DRAW);
+
+      return {
+        position: positionBuffer,
+        color: colorBuffer,
+        indices: indexBuffer,
+        count: data.indices.length
+      };
+    }
+
+    function createSnowBuffers(data) {
+      // Snowflake initial positions
+      const initialPositions = new Float32Array(data.points);
+
+      const positionBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, initialPositions, gl.DYNAMIC_DRAW);
+
+      const colorBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.colors), gl.STATIC_DRAW);
+
+      const sizeBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, sizeBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.sizes), gl.STATIC_DRAW);
+
+      const alphaBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, alphaBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.alphas), gl.STATIC_DRAW);
+
+      // Snowflake type is 4
+      const types = new Float32Array(data.points.length / 3);
+      types.fill(4.0);
+      const typeBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, typeBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, types, gl.STATIC_DRAW);
+
+      return {
+        position: positionBuffer,
+        color: colorBuffer,
+        size: sizeBuffer,
+        alpha: alphaBuffer,
+        type: typeBuffer,
+        speeds: data.speeds,
+        horizontalSpeeds: data.horizontalSpeeds,
+        windAmplitudes: data.windAmplitudes,
+        windPhases: data.windPhases,
+        initialPositions: initialPositions,
+        count: data.points.length / 3
+      };
+    }
+
+    // ==================== Rendering Functions ====================
+    let currentStyle = "1";
+    let isPaused = false;
+    let animationTime = 0;
+
+    // Easter egg state
+    let clickCount = 0;
+    let clickTimes = []; // Array to store click timestamps
+    let isEasterEggActive = false;
+    let easterEggStartTime = 0;
+    let isTransitioning = false;
+    let transitionStartTime = 0;
+    let originalText = 'Merry Christmas';
+    let easterEggText = 'Happy ZHONG Yu-Juan';
+    const CLICK_WINDOW = 3.0; // 3 seconds window for consecutive clicks
+
+    function initScene() {
+      const cfg = styles[currentStyle];
+      const rng = new SeededRandom(2025);
+
+      // Generate data
+      const treeData = generateTreeData(cfg, rng);
+      const snowData = generateSnow(250, cfg, rng);
+      // Generate star data, placed at tree top position (y=0.5, highest point of tree)
+      const starData = generateStarData(cfg, 0.5);
+
+      // Create buffers
+      treeBuffers = createBuffers(treeData);
+      snowBuffers = createSnowBuffers(snowData);
+      starBuffers = createStarBuffers(starData);
+
+      // Set body background color (so it shows through transparent WebGL canvas)
+      document.body.style.backgroundColor = cfg.bg_col;
+
+      // Set WebGL canvas background to transparent so overlay text is visible
+      gl.clearColor(0, 0, 0, 0);
+    }
+
+
+    function drawText(cfg, ctx) {
+      ctx.save();
+
+      // Enable high-DPI rendering
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+
+      // Calculate star's 3D position (consistent with generateStarData)
+      const starY = 0.48; // Star center Y coordinate (treeTopY - 0.02)
+      const starZ = 0.2; // Star Z coordinate
+
+      // Use same projection logic as vertex shader to calculate star's screen position
+      const depth = 1.0 / (2.5 - starZ);
+      const projX = 0; // Star is at x=0 (center)
+      const projY = starY * depth * 2.0;
+
+      // Apply same aspect ratio adjustment as vertex shader
+      const canvasAspect = overlayCanvas.width / overlayCanvas.height;
+      const treeAspect = 1.6 / 1.7;
+      let adjustedX = projX;
+      let adjustedY = projY;
+
+      if (canvasAspect > treeAspect) {
+        adjustedX *= treeAspect / canvasAspect;
+      } else {
+        adjustedY *= canvasAspect / treeAspect;
+      }
+
+      // Convert projection coordinates to screen coordinates
+      // Projection coordinates range approximately from -1 to 1, need to map to canvas coordinates
+      const screenX = overlayCanvas.width / 2 + adjustedX * overlayCanvas.width / 2;
+      const screenY = overlayCanvas.height / 2 - adjustedY * overlayCanvas.height / 2;
+
+      // Calculate star's radius size on screen (for determining text distance)
+      const starRadius3D = 0.02;
+      const starRadiusScreen = starRadius3D * depth * 2.0 * overlayCanvas.height / 2;
+
+      // Text position: above star top, maintaining greater distance (about 4-5 times star radius)
+      const textOffset = starRadiusScreen * 4.5;
+      const textY = screenY - textOffset;
+
+      // Dynamically adjust font size based on canvas dimensions, maintaining relative proportion to tree
+      const baseSize = Math.min(overlayCanvas.width, overlayCanvas.height);
+      const fontSize = Math.floor(baseSize / 15);
+
+      // Determine which text and font to use
+      let displayText = originalText;
+      let fontFamily = '"Brush Script MT", "Brush Script", "Lucida Handwriting", serif';
+
+      if (isEasterEggActive) {
+        displayText = easterEggText;
+        // Use cute and easily readable handwriting font during easter egg
+        // Windows: Comic Sans MS (cute and playful)
+        // MacOS: Marker Felt, Chalkboard (cute handwriting styles)
+        fontFamily = '"Comic Sans MS", "Marker Felt", "Chalkboard", cursive';
+      }
+
+      ctx.font = `bold ${fontSize}px ${fontFamily}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom'; // Use bottom to place text above star
+
+      // Draw text with strong shadow and bright color to make it visible behind snowflakes
+      const textColor = hexToRgb(cfg.text_col);
+
+      // Layer 1: Strong shadow for depth and visibility
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 3;
+      ctx.fillStyle = `rgba(${Math.floor(textColor[0] * 255)}, ${Math.floor(textColor[1] * 255)}, ${Math.floor(textColor[2] * 255)}, 0.95)`;
+      ctx.fillText(displayText, screenX, textY);
+
+      // Layer 2: Main text with subtle glow (less brightened for Classic Gold style)
+      ctx.shadowColor = `rgba(${Math.floor(textColor[0] * 255)}, ${Math.floor(textColor[1] * 255)}, ${Math.floor(textColor[2] * 255)}, 0.3)`;
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      // Use original color or slightly brightened (less aggressive for softer appearance)
+      const brightenedColor = [
+        Math.min(255, Math.floor(textColor[0] * 255 * 1.05)), // Reduced from 1.2 to 1.05
+        Math.min(255, Math.floor(textColor[1] * 255 * 1.05)),
+        Math.min(255, Math.floor(textColor[2] * 255 * 1.05))
+      ];
+      ctx.fillStyle = `rgba(${brightenedColor[0]}, ${brightenedColor[1]}, ${brightenedColor[2]}, 0.9)`;
+      ctx.fillText(displayText, screenX, textY);
+
+      // Add random snow accumulation on top of text (only if not in easter egg mode)
+      // Use seeded random based on text position for consistent appearance
+      const textSeed = Math.floor(screenX * 1000 + screenY * 1000);
+      const textRng = new SeededRandom(textSeed);
+
+      // Get text metrics to determine where to place snow
+      const textMetrics = ctx.measureText(displayText);
+      const textWidth = textMetrics.width;
+      const textHeight = fontSize * 1.2; // Approximate text height (including ascenders)
+
+      // Draw snow accumulation (keep during easter egg)
+      {
+        // Calculate text top position (textY is bottom baseline, so top is textY - textHeight)
+        const textTopY = textY - textHeight;
+
+        // Draw random snowflakes on top of text
+        const numSnowPiles = Math.floor(textWidth / 15); // Number of snow piles based on text width
+        for (let i = 0; i < numSnowPiles; i++) {
+          // Random position along the text width
+          const xOffset = (textRng.random() - 0.5) * textWidth;
+          const snowX = screenX + xOffset;
+
+          // Position on top of text (above text top, with slight random variation)
+          const snowY = textTopY - textRng.uniform(2, 8); // Above text top by 2-8 pixels
+
+          // Random snowflake size (smaller than background snowflakes)
+          const snowSize = textRng.uniform(1.5, 3.0);
+
+          // Draw snowflake as a small circle with soft edges
+          ctx.save();
+          ctx.beginPath();
+          const gradient = ctx.createRadialGradient(snowX, snowY, 0, snowX, snowY, snowSize);
+          gradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+          gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.6)');
+          gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = gradient;
+          ctx.arc(snowX, snowY, snowSize, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function updateSnowPositions(snowBuffers, animationTime) {
+      if (!snowBuffers) return;
+
+      const newPositions = new Float32Array(snowBuffers.initialPositions);
+      const count = snowBuffers.count;
+
+      // Snowfall range: from 1.2 to -0.8, total height of 2.0
+      const snowTop = 1.2;
+      const snowBottom = -0.8;
+      const snowRange = snowTop - snowBottom; // 2.0
+
+      for (let i = 0; i < count; i++) {
+        const baseY = snowBuffers.initialPositions[i * 3 + 1];
+        const baseX = snowBuffers.initialPositions[i * 3 + 0];
+        const speed = snowBuffers.speeds[i];
+        const horizontalSpeed = snowBuffers.horizontalSpeeds[i];
+        const windAmplitude = snowBuffers.windAmplitudes[i];
+        const windPhase = snowBuffers.windPhases[i];
+
+        // Calculate current Y position (considering fall)
+        let currentY = baseY - animationTime * speed;
+
+        // When snowflake reaches bottom, restart from top (loop)
+        // Use modulo operation to ensure continuous snowflake looping
+        currentY = currentY % snowRange;
+        if (currentY < snowBottom) {
+          currentY += snowRange;
+        }
+
+        // Calculate horizontal position with wind effect
+        // Combine constant horizontal drift with sine wave for swaying effect
+        const windSway = Math.sin(animationTime * 0.5 + windPhase) * windAmplitude;
+        let currentX = baseX + animationTime * horizontalSpeed + windSway;
+
+        // Wrap around horizontally if snowflake goes too far
+        if (currentX > 1.5) {
+          currentX -= 3.0;
+        } else if (currentX < -1.5) {
+          currentX += 3.0;
+        }
+
+        newPositions[i * 3 + 0] = currentX;
+        newPositions[i * 3 + 1] = currentY;
+      }
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffers.position);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, newPositions);
+    }
+
+    function render() {
+      if (isPaused) {
+        requestAnimationFrame(render);
+        return;
+      }
+
+      const cfg = styles[currentStyle];
+      animationTime += 0.016; // Approximately 60fps
+
+      // Update snowflake positions
+      if (snowBuffers) {
+        updateSnowPositions(snowBuffers, animationTime);
+      }
+
+      // Calculate rotation angle
+      const angle = (animationTime * 0.5) % (2 * Math.PI);
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const rotationMatrix = [
+        cos, 0, sin,
+        0, 1, 0,
+        -sin, 0, cos
+      ];
+
+      // Clear canvas and depth buffer
+      gl.clearDepth(1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      // Set viewport to match canvas resolution (already set in updateCanvasSize, but ensure correctness)
+      gl.viewport(0, 0, canvas.width, canvas.height);
+
+      // Draw text first (behind snowflakes) on overlay canvas
+      const overlayCtx = overlayCanvas.getContext('2d');
+      overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+
+      // Handle easter egg state
+      if (isEasterEggActive) {
+        const elapsed = animationTime - easterEggStartTime;
+        const easterEggDuration = 5.0; // Easter egg lasts 5 seconds
+
+        // Check if easter egg is done
+        if (elapsed >= easterEggDuration) {
+          // Start transition back
+          if (!isTransitioning) {
+            isTransitioning = true;
+            transitionStartTime = animationTime;
+          }
+
+          const transitionElapsed = animationTime - transitionStartTime;
+          const transitionDuration = 1.0; // 1 second transition
+
+          if (transitionElapsed >= transitionDuration) {
+            // Reset easter egg
+            isEasterEggActive = false;
+            isTransitioning = false;
+            clickCount = 0;
+            clickTimes = [];
+          } else {
+            // Fade transition
+            const fadeProgress = transitionElapsed / transitionDuration;
+            overlayCtx.globalAlpha = 1.0 - fadeProgress;
+            drawText(cfg, overlayCtx);
+            overlayCtx.globalAlpha = 1.0;
+          }
+        } else {
+          // Draw text with easter egg content
+          drawText(cfg, overlayCtx);
+        }
+      } else {
+        drawText(cfg, overlayCtx);
+      }
+
+      // Enable depth testing for correct occlusion (enable depth test first)
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
+
+      // Enable blending for transparency
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+      gl.useProgram(program);
+
+      // Set uniforms
+      gl.uniformMatrix3fv(rotationLocation, false, rotationMatrix);
+      gl.uniform1f(timeLocation, animationTime);
+      // Set aspect ratio (canvas width/height)
+      gl.uniform1f(aspectLocation, canvas.width / canvas.height);
+      // Set point size scale (dynamically calculated)
+      gl.uniform1f(pointScaleLocation, calculatePointScale());
+
+      // Draw tree (including decorations, ribbon, etc.)
+      if (treeBuffers) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, treeBuffers.position);
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, treeBuffers.color);
+        gl.enableVertexAttribArray(colorLocation);
+        gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, treeBuffers.size);
+        gl.enableVertexAttribArray(sizeLocation);
+        gl.vertexAttribPointer(sizeLocation, 1, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, treeBuffers.alpha);
+        gl.enableVertexAttribArray(alphaLocation);
+        gl.vertexAttribPointer(alphaLocation, 1, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, treeBuffers.type);
+        gl.enableVertexAttribArray(typeLocation);
+        gl.vertexAttribPointer(typeLocation, 1, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.POINTS, 0, treeBuffers.count);
+      }
+
+      // Draw snowflakes (keep during easter egg)
+      if (snowBuffers) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffers.position);
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffers.color);
+        gl.enableVertexAttribArray(colorLocation);
+        gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffers.size);
+        gl.enableVertexAttribArray(sizeLocation);
+        gl.vertexAttribPointer(sizeLocation, 1, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffers.alpha);
+        gl.enableVertexAttribArray(alphaLocation);
+        gl.vertexAttribPointer(alphaLocation, 1, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, snowBuffers.type);
+        gl.enableVertexAttribArray(typeLocation);
+        gl.vertexAttribPointer(typeLocation, 1, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.POINTS, 0, snowBuffers.count);
+      }
+
+      // Draw star (using WebGL, ensuring correct depth)
+      // Star should be drawn last to ensure it's in front
+      if (starBuffers) {
+        // Disable depth testing to ensure star is always visible
+        gl.disable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, starBuffers.position);
+        gl.enableVertexAttribArray(positionLocation);
+        gl.vertexAttribPointer(positionLocation, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, starBuffers.color);
+        gl.enableVertexAttribArray(colorLocation);
+        gl.vertexAttribPointer(colorLocation, 3, gl.FLOAT, false, 0, 0);
+
+        // Star doesn't need size and alpha attributes, use default values
+        gl.disableVertexAttribArray(sizeLocation);
+        gl.vertexAttrib1f(sizeLocation, 1.0);
+        gl.disableVertexAttribArray(alphaLocation);
+        gl.vertexAttrib1f(alphaLocation, 1.0);
+        gl.disableVertexAttribArray(typeLocation);
+        gl.vertexAttrib1f(typeLocation, 5.0); // Star type is 5
+
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, starBuffers.indices);
+        gl.drawElements(gl.TRIANGLES, starBuffers.count, gl.UNSIGNED_SHORT, 0);
+
+        // Restore depth testing
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+      }
+
+      // Text is already drawn above, no need to draw again
+
+      requestAnimationFrame(render);
+    }
+
+    // ==================== Event Handlers ====================
+    function handlePageClick(event) {
+      if (isEasterEggActive || isTransitioning) return;
+
+      // Check if click is on excluded elements (style selector or pause button)
+      const target = event.target;
+      const styleSelect = document.getElementById('styleSelect');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const controls = document.querySelector('.controls');
+
+      // Exclude clicks on controls area
+      if (controls && controls.contains(target)) {
+        return;
+      }
+
+      // Get current time
+      const currentTime = animationTime;
+
+      // Remove clicks that are outside the 3-second window
+      clickTimes = clickTimes.filter(time => currentTime - time <= CLICK_WINDOW);
+
+      // Add current click time
+      clickTimes.push(currentTime);
+
+      // Check if we have 3 clicks within the window
+      if (clickTimes.length >= 3) {
+        isEasterEggActive = true;
+        easterEggStartTime = animationTime;
+        clickTimes = []; // Clear click times
+      }
+    }
+
+    // Add click and touch event listeners to document
+    document.addEventListener('click', handlePageClick);
+    // Use { passive: false } to allow preventDefault on touch events
+    document.addEventListener('touchstart', (e) => {
+      // Only prevent default if not on controls
+      const target = e.target;
+      const controls = document.querySelector('.controls');
+      if (!controls || !controls.contains(target)) {
+        e.preventDefault();
+        handlePageClick(e);
+      }
+    }, {
+      passive: false
+    });
+
+    document.getElementById('styleSelect').addEventListener('change', (e) => {
+      currentStyle = e.target.value;
+      animationTime = 0;
+      initScene();
+    });
+
+    document.getElementById('pauseBtn').addEventListener('click', () => {
+      isPaused = !isPaused;
+    });
+
+    // ==================== Startup ====================
+    initScene();
+    render();
+  </script>
+</body>
+
+</html>
