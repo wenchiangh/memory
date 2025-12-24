@@ -251,8 +251,9 @@
       // Calculate the depth of the tree top (consistent with the point cloud depth)
       const starRadius = 0.04; // Star size doubled (from 0.02 to 0.04)
       const centerX = 0;
-      // Star is slightly moved down, closer to the tree top but not connected (tree top y=0.5, star y=0.485)
-      const centerY = treeTopY - 0.015; // Slightly down, very close to tree top but with small gap
+      // Star is slightly moved down, closer to the tree top but not connected (tree top y=0.5, star y=0.493)
+      // Moved up by 1/5 star radius (0.008) from previous position
+      const centerY = treeTopY - 0.007; // Slightly down, very close to tree top but with small gap
       const centerZ = 0; // Tree top is at center
 
       // Calculate tree top depth (consistent with point cloud depth calculation)
@@ -812,7 +813,7 @@
       ctx.imageSmoothingQuality = 'high';
 
       // Calculate star's 3D position (consistent with generateStarData)
-      const starY = 0.48; // Star center Y coordinate (treeTopY - 0.02)
+      const starY = 0.493; // Star center Y coordinate (treeTopY - 0.007, moved up by 1/5 star radius)
       const starZ = 0.2; // Star Z coordinate
 
       // Use same projection logic as vertex shader to calculate star's screen position
@@ -838,7 +839,7 @@
       const screenY = overlayCanvas.height / 2 - adjustedY * overlayCanvas.height / 2;
 
       // Calculate star's radius size on screen (for determining text distance)
-      const starRadius3D = 0.02;
+      const starRadius3D = 0.04; // Updated to match actual star radius (doubled from 0.02)
       const starRadiusScreen = starRadius3D * depth * 2.0 * overlayCanvas.height / 2;
 
       // Text position: above star top, maintaining greater distance (about 4-5 times star radius)
@@ -851,7 +852,13 @@
 
       // Determine which text and font to use
       let displayText = originalText;
-      let fontFamily = '"Brush Script MT", "Brush Script", "Lucida Handwriting", serif';
+      // Cross-platform handwriting font stack with Christmas-style elegant script fonts
+      // Priority order ensures each platform gets the best available elegant script font:
+      // macOS/iOS: Snell Roundhand (elegant, prioritized), Apple Chancery (ornate)
+      // Windows: Brush Script MT (elegant script, fallback when Snell Roundhand not available)
+      // Android: Uses system cursive fallback
+      // Universal fallback: Lucida Handwriting (widely available)
+      let fontFamily = '"Snell Roundhand", "Brush Script MT", "Brush Script", "Apple Chancery", "Segoe Script", "Lucida Handwriting", cursive';
 
       if (isEasterEggActive) {
         displayText = easterEggText;
