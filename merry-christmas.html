@@ -359,6 +359,8 @@
       // Generate ribbon (6000 points, if enabled)
       if (cfg.ribbon) {
         const nRib = 6000;
+        const trailFadeStart = 0.16; // Reduced to 16% for sharper, more abrupt transition
+        
         for (let i = 0; i < nRib; i++) {
           const hRib = (i / (nRib - 1)) * 0.95;
           // R code: base_r_rib = (1 - h_rib) * 0.65 * 1.05
@@ -368,11 +370,44 @@
 
           // R code: y = h_rib - 0.5, keep original Y coordinate
           points.push(baseRRib * Math.cos(thetaRib), hRib - 0.5, baseRRib * Math.sin(thetaRib));
-          colors.push(...hexToRgb(cfg.ribbon_col));
-          // R code: size = cfg$ribbon_width, slightly increase to make it more visible
-          sizes.push(cfg.ribbon_width * 1.2); // Increase by 20% to make it more visible
+          
+          // Calculate trail fade effect for bottom section
+          let alpha = 1.0;
+          let size = cfg.ribbon_width * 1.2;
+          let colorBrightness = 1.0;
+          
+          if (hRib < trailFadeStart) {
+            // Calculate fade progress: 0 at bottom (hRib=0) to 1 at trailFadeStart
+            const fadeProgress = hRib / trailFadeStart;
+            
+            // Use extremely aggressive easing for size (6th power) for sharp, abrupt transition
+            // This creates a dramatic spike effect where most thinning happens at the very bottom
+            const sizeFade = 1.0 - Math.pow(1.0 - fadeProgress, 6);
+            
+            // Use aggressive easing for alpha (5th power) for sharp transparency fade
+            const alphaFade = 1.0 - Math.pow(1.0 - fadeProgress, 5);
+            
+            // Alpha fades from 0 (fully transparent at bottom) to 1.0 (fully opaque)
+            alpha = alphaFade;
+            
+            // Size decreases from 0 (complete spike/point at bottom) to normal size
+            // Bottom width is 0, creating a sharp spike effect
+            size = cfg.ribbon_width * 1.2 * sizeFade;
+            
+            // Color brightness fades aggressively to enhance the disappearing effect
+            colorBrightness = 0.4 + alphaFade * 0.6;
+          }
+          
+          const ribbonColor = hexToRgb(cfg.ribbon_col);
+          colors.push(
+            ribbonColor[0] * colorBrightness,
+            ribbonColor[1] * colorBrightness,
+            ribbonColor[2] * colorBrightness
+          );
+          
+          sizes.push(size);
           types.push(3); // ribbon
-          alphas.push(1.0);
+          alphas.push(alpha);
         }
       }
 
