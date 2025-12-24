@@ -514,6 +514,7 @@
                 }
                 // Star (a_type >= 5.0) doesn't rotate, stays fixed
                 
+                // Calculate depth for projection (uses rotated z for correct perspective)
                 float depth = 1.0 / (2.5 - pos.z);
                 vec2 proj = pos.xy * depth * 2.0;
                 
@@ -526,7 +527,10 @@
                     proj.y *= aspectRatio / treeAspect;
                 }
                 
-                float z_value = -depth * 0.5;
+                // Use original z coordinate for depth value to ensure symmetric depth testing
+                // This prevents left-right asymmetry: both sides use same depth calculation
+                float depth_original = 1.0 / (2.5 - a_position.z);
+                float z_value = -depth_original * 0.5;
                 
                 gl_Position = vec4(proj, z_value, 1.0);
                 
@@ -552,8 +556,10 @@
                 } else if (a_type >= 5.0) {
                     v_alpha = 1.0;
                 } else {
-                    float z_rot = pos.z;
-                    float alpha_factor = clamp((z_rot + 1.2) / 2.2, 0.5, 1.0);
+                    // Use original z coordinate (before rotation) for alpha calculation
+                    // This ensures symmetric alpha on both left and right sides
+                    float z_original = a_position.z;
+                    float alpha_factor = clamp((z_original + 1.2) / 2.2, 0.5, 1.0);
                     v_alpha = a_alpha * alpha_factor;
                 }
                 v_depth = depth;
